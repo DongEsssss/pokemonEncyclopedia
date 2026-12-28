@@ -272,3 +272,6 @@
   .launchActions button { padding-inline: 0.4rem; word-break: keep-all; }
   .stageContent { flex-wrap: wrap; flex-direction: row; }
 }
+
+.duelChoice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.65rem; font-weight: 700; }
+.duelChoice select { max-width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; border-radius: 0.5rem; color: #25382f; background: #f4f7e4; }

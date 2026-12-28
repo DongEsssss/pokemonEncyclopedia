@@ -5,6 +5,12 @@ import { initReactI18next } from 'react-i18next';
 const resources = {
   ko: {
     translation: {
+      "Random matchup": "무작위 대전",
+      "Beedrill · Fury Attack": "독침붕 · 연속찌르기",
+      "Clefable · Metronome": "픽시 · 손가락흔들기",
+      "Seaking · Horn Drill": "왕콘치 · 뿔드릴",
+      "Wigglytuff · Double Slap": "푸크린 · 연속뺨치기",
+      "One-hit KO!": "일격필살!",
       "Description": "도감 설명",
       "Measurements": "신체 정보",
       "Base stats": "기본 능력치",
@@ -275,6 +281,12 @@ const resources = {
   },
   ja: {
     translation: {
+      "Random matchup": "ランダム対戦",
+      "Beedrill · Fury Attack": "スピアー · みだれづき",
+      "Clefable · Metronome": "ピクシー · ゆびをふる",
+      "Seaking · Horn Drill": "アズマオウ · つのドリル",
+      "Wigglytuff · Double Slap": "プクリン · おうふくビンタ",
+      "One-hit KO!": "一撃必殺！",
       "Description": "図鑑説明",
       "Measurements": "体格",
       "Base stats": "種族値",

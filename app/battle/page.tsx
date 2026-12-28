@@ -67,6 +67,7 @@ export default function BattlePage() {
   const [currentTurn, setCurrentTurn] = useState<Turn>('player1');
   const [isProcessing, setIsProcessing] = useState(false);
   const [damageEffect, setDamageEffect] = useState<'p1' | 'p2' | null>(null);
+  const [duelEffect, setDuelEffect] = useState('');
   const [hitDamage, setHitDamage] = useState<{ value: number; type: 'p1' | 'p2' } | null>(null);
   const [attackAnim, setAttackAnim] = useState<'p1' | 'p2' | null>(null);
   const [motionType, setMotionType] = useState<'physical' | 'special'>('physical');
@@ -134,6 +135,7 @@ export default function BattlePage() {
 
         const pMoves = contextPlayerMoves?.length ? contextPlayerMoves : await getRandomMoves(playerPokemon.moves, 4);
         const oMoves = contextOpponentMoves?.length ? contextOpponentMoves : await getRandomMoves(opponentPokemon.moves, 4);
+        if (pMoves[0]?.quickDuel) setCurrentTurn(Math.random() < 0.5 ? 'player1' : 'player2');
         setPlayerMoves(pMoves);
         setOpponentMoves(oMoves);
 
@@ -178,8 +180,19 @@ export default function BattlePage() {
     const defenderStatStages = isPlayer1 ? oppStatStages : playerStatStages;
     const setAttackerStatStages = isPlayer1 ? setPlayerStatStages : setOppStatStages;
 
+    const duelMove = move.quickDuel ? move.name : null;
+    setDuelEffect('');
+    if (duelMove === 'metronome' && move.calledMoves?.length) {
+      const called = move.calledMoves[Math.floor(Math.random() * move.calledMoves.length)];
+      const reveal = getLocalizedMoveName(move) + ' → ' + getLocalizedMoveName(called);
+      setDuelEffect(reveal);
+      setLogs(prev => [...prev, { text: reveal, type: isPlayer1 ? 'p1' : 'p2' }]);
+      await wait(700);
+      move = called;
+    }
+
     // Determine move category (Status vs Attack)
-    const fixedDamage = getFixedDamage(move.name);
+    const fixedDamage = duelMove === 'horn-drill' ? (isPlayer1 ? oppHp : playerHp) : getFixedDamage(move.name);
     const isStatusMove = (fixedDamage === null && !move.power) || move.damage_class?.name === 'status';
     const physicalTypes = ['normal', 'fighting', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'flying'];
     const isPhysical = move.damage_class ? move.damage_class.name === 'physical' : physicalTypes.includes(move.type.name);
@@ -206,6 +219,7 @@ export default function BattlePage() {
     const maxDefenderHp = (getStatValue(defender, 'hp') || 50) * 3;
 
     const endTurn = () => {
+      setDuelEffect('');
       setCurrentTurn(isPlayer1 ? 'player2' : 'player1');
       setIsProcessing(false);
     };
@@ -563,7 +577,7 @@ export default function BattlePage() {
           numHits = Math.floor(Math.random() * (move.meta.max_hits - move.meta.min_hits + 1)) + move.meta.min_hits;
         }
 
-        if (move.name === 'fury-attack') {
+        if (!duelMove && move.name === 'fury-attack') {
           numHits = Math.floor(Math.random() * 4) + 1;
           const base100Damage = calculateDamage(60, attackerAtk, defenderDef, multiplier, isStab, attackerStatus, isPhysical);
           if (numHits === 1) damagePerHit = Math.max(1, Math.round(base100Damage * 0.40));
@@ -578,11 +592,15 @@ export default function BattlePage() {
 
         let currentDefenderHp = isPlayer1 ? oppHp : playerHp;
         let totalDamage = 0;
+        let landedHits = 0;
 
         for (let i = 0; i < numHits; i++) {
           setAttackAnim(isPlayer1 ? 'p1' : 'p2');
           await wait(150);
 
+          landedHits++;
+          if (duelMove === 'horn-drill') setDuelEffect(t('One-hit KO!'));
+          if (duelMove && numHits > 1) setDuelEffect(getLocalizedMoveName(move) + ' ×' + landedHits);
           setHitFlash(isPlayer1 ? 'p2' : 'p1');
           setDamageEffect(isPlayer1 ? 'p2' : 'p1');
           setHitDamage({ value: damagePerHit, type: isPlayer1 ? 'p2' : 'p1' });
@@ -609,7 +627,7 @@ export default function BattlePage() {
         setLogs(prev => [...prev, { text: t('Dealt {{damage}} damage!', { damage: finalDamage }), type: isPlayer1 ? 'p1' : 'p2' }]);
         if (numHits > 1) {
           await wait(600);
-          setLogs(prev => [...prev, { text: t('Hit {{count}} times!', { count: numHits }), type: isPlayer1 ? 'p1' : 'p2' }]);
+          setLogs(prev => [...prev, { text: t('Hit {{count}} times!', { count: landedHits }), type: isPlayer1 ? 'p1' : 'p2' }]);
         }
 
         await wait(600);
@@ -839,6 +857,7 @@ export default function BattlePage() {
       <main className="lab-battle-main">
 
         <div className="lab-arena">
+          {duelEffect && <output key={duelEffect} className="lab-duel-effect">{duelEffect}</output>}
           <div className="lab-arena-field absolute inset-0 overflow-hidden">
             <div className="lab-arena-court" aria-hidden="true"><span /></div>
             {playerTeam && playerTeam.length > 1 && <TeamIcons team={playerTeam} activeIdx={activePlayerIdx} isPlayer={true} />}

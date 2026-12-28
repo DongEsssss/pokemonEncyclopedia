@@ -10,9 +10,29 @@ import { useRouter } from 'next/navigation';
 import { REGION_DATA } from '../constants/regionData';
 import NeuralLinkSpeedTest from './NeuralLinkSpeedTest';
 import { useBattle } from '../context/BattleContext';
-import { getPokemon, getRandomMoves } from '../services/pokeapi';
+import { getFixedMovesDetailsByNames, getPokemon, getRandomMoves } from '../services/pokeapi';
 
 const QUICK_BATTLE_POKEMON_COUNT = 898;
+
+const duels = [
+  { id: 15, move: 'fury-attack', label: 'Beedrill · Fury Attack' },
+  { id: 36, move: 'metronome', label: 'Clefable · Metronome' },
+  { id: 119, move: 'horn-drill', label: 'Seaking · Horn Drill' },
+  { id: 40, move: 'double-slap', label: 'Wigglytuff · Double Slap' },
+];
+
+async function loadDuel(duel: typeof duels[number], signal: AbortSignal) {
+  const pool = duel.move === 'metronome'
+    ? ['thunderbolt', 'ice-beam', 'flamethrower', 'rock-slide', 'surf', 'double-slap', 'swift', 'psychic']
+    : [];
+  const [pokemon, [move, ...calledMoves]] = await Promise.all([
+    getPokemon(duel.id, signal),
+    getFixedMovesDetailsByNames([duel.move, ...pool], signal),
+  ]);
+  if (move?.name !== duel.move || calledMoves.length !== pool.length) throw new Error('Incomplete duel moves');
+  const member = { pokemon, moves: [{ ...move, quickDuel: true, calledMoves }] };
+  return [member, member];
+}
 
 async function loadQuickBattleMember(id: number, signal: AbortSignal) {
   const pokemon = await getPokemon(id, signal);
@@ -31,6 +51,7 @@ export default function HomeContent() {
   const [showSearch, setShowSearch] = useState(false);
   const [quickBattleLoading, setQuickBattleLoading] = useState(false);
   const [quickBattleFailed, setQuickBattleFailed] = useState(false);
+  const [duelMove, setDuelMove] = useState('');
   const quickBattleRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -48,7 +69,8 @@ export default function HomeContent() {
       const playerId = 1 + Math.floor(Math.random() * QUICK_BATTLE_POKEMON_COUNT);
       const opponentRoll = 1 + Math.floor(Math.random() * (QUICK_BATTLE_POKEMON_COUNT - 1));
       const opponentId = opponentRoll >= playerId ? opponentRoll + 1 : opponentRoll;
-      const [player, opponent] = await Promise.all([
+      const duel = duels.find(option => option.move === duelMove);
+      const [player, opponent] = duel ? await loadDuel(duel, request.signal) : await Promise.all([
         loadQuickBattleMember(playerId, request.signal),
         loadQuickBattleMember(opponentId, request.signal),
       ]);
@@ -137,6 +159,13 @@ export default function HomeContent() {
           </section>
         </div>
         <div className={styles.launchbar}>
+          <label className={styles.duelChoice}>
+            {t('Quick Battle')}
+            <select value={duelMove} disabled={quickBattleLoading} onChange={event => { setDuelMove(event.target.value); setQuickBattleFailed(false); }}>
+              <option value="">{t('Random matchup')}</option>
+              {duels.map(duel => <option key={duel.move} value={duel.move}>{t(duel.label)}</option>)}
+            </select>
+          </label>
           <div className={styles.launchActions}>
             <button
               type="button"

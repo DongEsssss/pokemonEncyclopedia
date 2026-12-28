@@ -19,6 +19,8 @@ export interface PokemonMove {
 }
 
 export interface MoveDetails {
+  quickDuel?: boolean;
+  calledMoves?: MoveDetails[];
   id: number;
   name: string;
   accuracy: number | null;

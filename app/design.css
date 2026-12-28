@@ -703,3 +703,9 @@ button:not(:disabled) { cursor: pointer; }
 @media (max-width: 360px) {
   .lab-dex .lab-route-title::before { display: none; }
 }
+
+.lab-duel-effect { position: absolute; z-index: 12; inset: 44% auto auto 50%; translate: -50% -50%; width: max-content; max-width: 92%; padding: 0.45rem 1rem; border: 1px solid #ffe198; border-radius: 2rem; background: #222541ed; color: #ffe198; font-weight: 800; text-align: center; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .lab-duel-effect { animation: duel-pop 220ms ease-out; }
+  @keyframes duel-pop { from { scale: 0.85; opacity: 0; } to { scale: 1; opacity: 1; } }
+}
