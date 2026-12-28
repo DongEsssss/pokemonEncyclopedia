@@ -89,6 +89,17 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
 
   if (!isOpen) return null;
 
+  const move = result?.type === 'move' ? result.data : null;
+  const language = i18n.language.split('-')[0];
+  const effect = move?.effect_entries?.find((entry: { language: { name: string } }) =>
+    entry.language.name === language
+  )?.short_effect;
+  const flavor = move?.flavor_text_entries?.findLast((entry: { language: { name: string } }) =>
+    entry.language.name === language
+  )?.flavor_text;
+  const description = (effect || flavor)?.replace(/\s+/g, ' ').trim()
+    .replaceAll('$effect_chance', String(move?.effect_chance ?? ''));
+
   return (
     <dialog ref={dialogRef} onCancel={onClose} aria-label={t('Encyclopedia Search')} className="lab-search-overlay">
       <div className="lab-dialog-backdrop absolute inset-0" onClick={onClose}></div>
@@ -211,17 +222,17 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
                   </div>
                   <div>
                     <h3 className="text-2xl sm:text-3xl break-words font-sans font-black text-white uppercase tracking-tighter">{getLocalizedName(result.data.names)}</h3>
-                    <span className="text-[10px] font-sans text-blue-400/60 uppercase tracking-[0.3em]">{result.data.type.name} Type</span>
+                    <span className="text-[10px] font-sans text-blue-400/60 uppercase tracking-[0.3em]">{t('{{type}} Type', { type: t('moveType.' + result.data.type.name, { defaultValue: String(result.data.type.name) }) })}</span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="bg-black/40 px-1 py-3 rounded-xl border border-white/5 text-center">
-                    <p className="text-xs text-slate-300 mb-1">Power</p>
+                    <p className="text-xs text-slate-300 mb-1">{t('Power')}</p>
                     <span className="text-xl font-mono font-bold text-white">{result.data.power || '--'}</span>
                   </div>
                   <div className="bg-black/40 px-1 py-3 rounded-xl border border-white/5 text-center">
-                    <p className="text-xs text-slate-300 mb-1">Accuracy</p>
+                    <p className="text-xs text-slate-300 mb-1">{t('Accuracy')}</p>
                     <span className="text-xl font-mono font-bold text-white">{result.data.accuracy || '--'}%</span>
                   </div>
                   <div className="bg-black/40 px-1 py-3 rounded-xl border border-white/5 text-center">
@@ -234,7 +245,7 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
               <div className="bg-white/5 border border-white/10 p-6 rounded-2xl">
                 <h4 className="text-[10px] font-mono font-black text-blue-400 uppercase tracking-[0.4em] mb-4">{t('Effect Description')}</h4>
                 <p className="text-sm text-slate-200 leading-relaxed">
-                  {result.data.effect_entries.find((e: any) => e.language.name === 'en')?.short_effect || t('No description available.')}
+                  {description || t('No description available.')}
                 </p>
               </div>
             </div>

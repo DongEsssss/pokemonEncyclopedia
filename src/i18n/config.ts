@@ -33,6 +33,15 @@ const resources = {
       "Could not select Pokémon. Try again.": "포켓몬을 불러오지 못했어요. 다시 선택해 주세요.",
       "Select {{number}} more for your team.": "내 팀 포켓몬을 {{number}}마리 더 선택하세요.",
       "Select {{number}} more for the opposing team.": "상대 팀 포켓몬을 {{number}}마리 더 선택하세요.",
+      "moveType": {
+        "normal": "노말", "fire": "불꽃", "water": "물", "electric": "전기",
+        "grass": "풀", "ice": "얼음", "fighting": "격투", "poison": "독",
+        "ground": "땅", "flying": "비행", "psychic": "에스퍼", "bug": "벌레",
+        "rock": "바위", "ghost": "고스트", "dragon": "드래곤", "dark": "악",
+        "steel": "강철", "fairy": "페어리", "stellar": "스텔라",
+        "unknown": "알 수 없음", "shadow": "다크"
+      },
+      "{{type}} Type": "{{type}} 타입",
       "Power": "위력",
       "Accuracy": "명중",
       "{{player}} turn": "{{player}}의 턴",
