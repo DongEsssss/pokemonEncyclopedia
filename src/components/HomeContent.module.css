@@ -273,5 +273,29 @@
   .stageContent { flex-wrap: wrap; flex-direction: row; }
 }
 
-.duelChoice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.65rem; font-weight: 700; }
-.duelChoice select { max-width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; border-radius: 0.5rem; color: #25382f; background: #f4f7e4; }
+.duelChoice { min-width: 0; margin: 0 0 0.9rem; }
+.duelChoice legend { margin-bottom: 0.5rem; font-size: 1rem; font-weight: 750; }
+.duelGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.45rem; }
+.duelCard {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid #8c2035;
+  border-radius: 0.65rem;
+  background: #fff4e4;
+  color: #342d33;
+  cursor: pointer;
+}
+.duelCard input { flex: none; width: 1rem; height: 1rem; accent-color: #28543e; }
+.duelCard strong, .duelCard small { display: block; overflow-wrap: anywhere; }
+.duelCard strong { font-size: 0.96rem; }
+.duelCard small { margin-top: 0.12rem; color: #4e5551; font-size: 0.82rem; }
+.duelCard:has(input:checked) { border-color: #284c37; background: #e4f2cd; }
+.duelCard:has(input:focus-visible) { outline: 3px solid white; outline-offset: 2px; }
+.duelChoice:disabled .duelCard { cursor: wait; }
+@media (max-width: 680px) {
+  .duelGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duelCard:first-child { grid-column: 1 / -1; min-height: 2.75rem; }
+}

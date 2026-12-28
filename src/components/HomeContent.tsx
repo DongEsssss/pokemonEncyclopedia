@@ -159,13 +159,26 @@ export default function HomeContent() {
           </section>
         </div>
         <div className={styles.launchbar}>
-          <label className={styles.duelChoice}>
-            {t('Quick Battle')}
-            <select value={duelMove} disabled={quickBattleLoading} onChange={event => { setDuelMove(event.target.value); setQuickBattleFailed(false); }}>
-              <option value="">{t('Random matchup')}</option>
-              {duels.map(duel => <option key={duel.move} value={duel.move}>{t(duel.label)}</option>)}
-            </select>
-          </label>
+          <fieldset className={styles.duelChoice} disabled={quickBattleLoading}>
+            <legend>{t('Quick Battle')}</legend>
+            <div className={styles.duelGrid}>
+              {[{ move: '', label: 'Random matchup' }, ...duels].map(option => {
+                const [name, technique] = t(option.label).split(' · ');
+                return (
+                  <label key={option.move} className={styles.duelCard}>
+                    <input type="radio" name="quick-duel" value={option.move}
+                      checked={duelMove === option.move}
+                      onChange={() => { setDuelMove(option.move); setQuickBattleFailed(false); }}
+                    />
+                    <span>
+                      <strong>{name}</strong>
+                      {technique && <small>{technique}</small>}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
           <div className={styles.launchActions}>
             <button
               type="button"
