@@ -565,7 +565,7 @@ button:not(:disabled) { cursor: pointer; }
 }
 .lab-bracket-track { display: flex; gap: 1.7rem; width: max-content; min-height: 100%; margin-inline: auto; padding: 1.1rem; }
 .lab-bracket-round { display: flex; flex-direction: column; gap: 1rem; width: clamp(12.5rem, 22vw, 16rem); }
-.lab-bracket-round h2 { padding: 0.55rem 0.7rem; border-radius: 0.5rem; background: #334168; font: 650 0.82rem var(--font-data), monospace; }
+.lab-bracket-round h2 { padding: 0.55rem 0.7rem; border-radius: 0.5rem; background: #334168; font: 700 0.95rem var(--font-sans), sans-serif; }
 .lab-bracket-round > div { display: flex; flex: 1; flex-direction: column; justify-content: space-around; gap: 0.8rem; }
 .lab-bracket-match { display: grid; gap: 0.3rem; padding: 0.4rem; border: 1px solid #526088; border-radius: 0.7rem; background: #263353; }
 .lab-bracket-match[data-final="true"] { border-color: #a8bc6e; }
@@ -694,6 +694,8 @@ button:not(:disabled) { cursor: pointer; }
   .lab-editor-layout { display: flex; flex-direction: column; overflow-y: auto; }
   .lab-editor-list { flex: none; max-height: 18rem; }
   .lab-editor-details { flex: none; overflow: visible; }
+  .lab-tournament-actions { flex-wrap: wrap; }
+  .lab-tournament-actions button { flex: 1 0 100%; }
   .lab-bracket-track { gap: 0.85rem; padding: 0.65rem; }
 }
 .lab-search-overlay[open] { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; padding: 1rem; background: transparent; color: inherit; border: 0; }
