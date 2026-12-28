@@ -10,14 +10,14 @@ import { useRouter } from 'next/navigation';
 import { REGION_DATA } from '../constants/regionData';
 import NeuralLinkSpeedTest from './NeuralLinkSpeedTest';
 import { useBattle } from '../context/BattleContext';
-import { getFixedMovesDetailsByNames, getPokemon } from '../services/pokeapi';
+import { getPokemon, getRandomMoves } from '../services/pokeapi';
 
-async function loadQuickBattleMember(name: string, moveNames: string[], signal: AbortSignal) {
-  const [pokemon, moves] = await Promise.all([
-    getPokemon(name, signal),
-    getFixedMovesDetailsByNames(moveNames, signal),
-  ]);
-  if (moves.length !== moveNames.length) throw new Error('Could not load the quick battle moves');
+const QUICK_BATTLE_POKEMON_COUNT = 898;
+
+async function loadQuickBattleMember(id: number, signal: AbortSignal) {
+  const pokemon = await getPokemon(id, signal);
+  const moves = await getRandomMoves(pokemon.moves, 4, signal);
+  if (!moves.length) throw new Error('Could not load the quick battle moves');
   return { pokemon, moves };
 }
 
@@ -45,9 +45,12 @@ export default function HomeContent() {
     setQuickBattleLoading(true);
 
     try {
+      const playerId = 1 + Math.floor(Math.random() * QUICK_BATTLE_POKEMON_COUNT);
+      const opponentRoll = 1 + Math.floor(Math.random() * (QUICK_BATTLE_POKEMON_COUNT - 1));
+      const opponentId = opponentRoll >= playerId ? opponentRoll + 1 : opponentRoll;
       const [player, opponent] = await Promise.all([
-        loadQuickBattleMember('pikachu', ['thunderbolt', 'quick-attack', 'iron-tail', 'thunder'], request.signal),
-        loadQuickBattleMember('eevee', ['swift', 'bite', 'tackle', 'quick-attack'], request.signal),
+        loadQuickBattleMember(playerId, request.signal),
+        loadQuickBattleMember(opponentId, request.signal),
       ]);
       request.signal.throwIfAborted();
       battle.setBattleMode('1v1');

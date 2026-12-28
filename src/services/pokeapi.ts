@@ -87,6 +87,7 @@ export async function getRandomMoves(movesList: PokemonMove[], count: number = 4
 
   const results = await Promise.all(fetchPromises);
   signal?.throwIfAborted();
+  if (results.every(data => data === null)) throw new Error('Could not load move candidates');
   for (const data of results) {
     if (data && data.power && data.power > 0) {
       selectedMoves.push(data);
