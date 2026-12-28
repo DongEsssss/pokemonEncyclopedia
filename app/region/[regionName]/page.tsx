@@ -23,20 +23,26 @@ const POKEDEX_IDS: Record<string, number> = {
 
 type Slot = 'p1' | 'p1_2' | 'p2' | 'p2_2';
 
-function TeamSlot({ pokemon, label, highlighted, onClick }: {
+function TeamSlot({ pokemon, label, highlighted, onClick, onReplace, busy }: {
   pokemon: Pokemon | null;
   label: string;
   highlighted: boolean;
   onClick: () => void;
+  onReplace: () => void;
+  busy: boolean;
 }) {
+  const { t } = useTranslation();
   return (
-    <button type="button" className="lab-team-slot" data-highlighted={highlighted} disabled={!pokemon} aria-label={label} title={pokemon ? label : undefined} onClick={onClick}>
+    <div className="lab-slot-controls">
+    <button type="button" className="lab-team-slot" data-highlighted={highlighted} disabled={!pokemon || busy} aria-label={label} title={pokemon ? label : undefined} onClick={onClick}>
       {pokemon ? (
         <PokemonRelease key={pokemon.id} src={pokemon.sprites.front_default} size={48} />
       ) : (
         <span className="lab-team-empty" aria-hidden="true" />
       )}
     </button>
+    {pokemon && <button type="button" className="lab-slot-replace" disabled={busy} onClick={onReplace} aria-label={label + ' · ' + t('Replace')}>{t('Replace')}</button>}
+    </div>
   );
 }
 
@@ -493,9 +499,9 @@ export default function RegionPage() {
             <div className="lab-team-side">
               <span>{t('Player 1')}</span>
               <div className="lab-team-lineup">
-                <TeamSlot pokemon={selectedPlayer} highlighted={targetSlot === 'p1'} label={selectedPlayer ? getLocalizedName(playerSpecies, selectedPlayer.name) : t('Player 1')} onClick={() => togglePanel('p1')} />
+                <TeamSlot pokemon={selectedPlayer} highlighted={targetSlot === 'p1'} label={selectedPlayer ? getLocalizedName(playerSpecies, selectedPlayer.name) : t('Player 1')} onClick={() => togglePanel('p1')} busy={selecting || launching} onReplace={() => beginReplacement('p1')} />
                 {battleMode === '2v2' && (
-                  <TeamSlot pokemon={selectedPlayer2} highlighted={targetSlot === 'p1_2'} label={selectedPlayer2 ? getLocalizedName(playerSpecies2, selectedPlayer2.name) : t('Player 1')} onClick={() => togglePanel('p1_2')} />
+                  <TeamSlot pokemon={selectedPlayer2} highlighted={targetSlot === 'p1_2'} label={selectedPlayer2 ? getLocalizedName(playerSpecies2, selectedPlayer2.name) : t('Player 1')} onClick={() => togglePanel('p1_2')} busy={selecting || launching} onReplace={() => beginReplacement('p1_2')} />
                 )}
               </div>
             </div>
@@ -507,9 +513,9 @@ export default function RegionPage() {
               <div className="lab-team-lineup">
                 {!isTournament && !isVsAI ? (
                   <>
-                    <TeamSlot pokemon={selectedOpponent} highlighted={targetSlot === 'p2'} label={selectedOpponent ? getLocalizedName(opponentSpecies, selectedOpponent.name) : t('Player 2')} onClick={() => togglePanel('p2')} />
+                    <TeamSlot pokemon={selectedOpponent} highlighted={targetSlot === 'p2'} label={selectedOpponent ? getLocalizedName(opponentSpecies, selectedOpponent.name) : t('Player 2')} onClick={() => togglePanel('p2')} busy={selecting || launching} onReplace={() => beginReplacement('p2')} />
                     {battleMode === '2v2' && (
-                      <TeamSlot pokemon={selectedOpponent2} highlighted={targetSlot === 'p2_2'} label={selectedOpponent2 ? getLocalizedName(opponentSpecies2, selectedOpponent2.name) : t('Player 2')} onClick={() => togglePanel('p2_2')} />
+                      <TeamSlot pokemon={selectedOpponent2} highlighted={targetSlot === 'p2_2'} label={selectedOpponent2 ? getLocalizedName(opponentSpecies2, selectedOpponent2.name) : t('Player 2')} onClick={() => togglePanel('p2_2')} busy={selecting || launching} onReplace={() => beginReplacement('p2_2')} />
                     )}
                   </>
                 ) : (

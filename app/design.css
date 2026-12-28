@@ -709,3 +709,7 @@ button:not(:disabled) { cursor: pointer; }
   .lab-duel-effect { animation: duel-pop 220ms ease-out; }
   @keyframes duel-pop { from { scale: 0.85; opacity: 0; } to { scale: 1; opacity: 1; } }
 }
+
+.lab-slot-controls { display: grid; justify-items: center; align-content: start; gap: 0.2rem; }
+.lab-slot-replace { min-height: 2rem; min-width: 2.75rem; padding-inline: 0.25rem; border-radius: 0.35rem; background: #334f45; color: white; font-size: 0.78rem; font-weight: 700; }
+.lab-slot-replace:hover:not(:disabled) { background: #213c33; }
