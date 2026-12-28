@@ -15,6 +15,14 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (isOpen) {
+      dialogRef.current?.showModal();
+      dialogRef.current?.querySelector('input')?.focus();
+    }
+  }, [isOpen]);
+
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
@@ -25,7 +33,18 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
 
     try {
       // 1. 먼저 포켓몬 검색 시도
-      const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${query.toLowerCase().replace(/\s+/g, '-')}`);
+      const term = query.trim().normalize();
+      let endpoint = 'pokemon/' + encodeURIComponent(term.toLowerCase().replace(/\s+/g, '-'));
+      if (/[\uac00-\ud7a3]/u.test(term)) {
+        const { default: names } = await import('../constants/koreanSearch.json');
+        endpoint = (names as Record<string, string>)[term] ?? endpoint;
+      }
+      const response = await fetch(`https://pokeapi.co/api/v2/${endpoint}`);
+      if (response.ok && endpoint.startsWith('move/')) {
+        setResult({ type: 'move', data: await response.json() });
+        return;
+      }
+      if (!response.ok && response.status !== 404) throw new Error('Search failed');
       if (response.ok) {
         const data = await response.json();
         
@@ -36,7 +55,7 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
         setResult({ type: 'pokemon', data, species: speciesData });
       } else {
         // 2. 포켓몬이 없으면 기술 검색 시도
-        const moveRes = await fetch(`https://pokeapi.co/api/v2/move/${query.toLowerCase().replace(/\s+/g, '-')}`);
+        const moveRes = await fetch(`https://pokeapi.co/api/v2/move/${query.trim().toLowerCase().replace(/\s+/g, '-')}`);
         if (moveRes.ok) {
           const moveData = await moveRes.json();
           setResult({ type: 'move', data: moveData });
@@ -59,10 +78,10 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <dialog ref={dialogRef} onCancel={onClose} aria-label={t('Encyclopedia Search')} className="lab-search-overlay">
       <div className="lab-dialog-backdrop absolute inset-0" onClick={onClose}></div>
       
-      <div className="lab-dialog lab-search-dialog relative w-full max-w-2xl flex flex-col" role="dialog" aria-label={t('Encyclopedia Search')}>
+      <div className="lab-dialog lab-search-dialog relative w-full max-w-2xl flex flex-col">
         
         {/* 헤더 */}
         <div className="lab-dialog-header flex justify-between items-center shrink-0">
@@ -82,7 +101,7 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
         {/* 검색창 */}
         <div className="lab-search-form shrink-0">
           <form onSubmit={handleSearch} className="relative">
-            <input 
+            <input aria-label={t('Search by name (Pokemon or Move)...')} 
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -219,6 +238,6 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
           <span className="text-[8px] font-mono text-white/20 uppercase tracking-[0.4em]">ENCYCLOPEDIA_ACCESS_PROTOCOL</span>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
