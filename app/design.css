@@ -632,7 +632,9 @@ button:not(:disabled) { cursor: pointer; }
 .lab-dex-panel { display: flex; width: clamp(15rem, 25vw, 20rem); height: 100%; flex-direction: column; overflow: hidden; }
 .lab-dex-panel-header { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 0.65rem 0.8rem; border-bottom: 1px solid #46567b; background: #2f4180; }
 .lab-dex-panel-header h2 { font-weight: 750; }
-.lab-dex-close { display: grid; place-items: center; width: 2rem; min-height: 2rem; border: 1px solid #ffffff55; border-radius: 0.45rem; font-size: 1.2rem; }
+.lab-dex-panel-actions { display: flex; justify-content: flex-end; padding: 0.6rem 1rem; border-top: 1px solid #46567b; }
+.lab-dex-panel-actions button { min-height: 2.75rem; min-width: 7rem; }
+.lab-dex-close { display: grid; place-items: center; width: 2.75rem; min-height: 2.75rem; border: 1px solid #ffffff55; border-radius: 0.45rem; font-size: 1.2rem; }
 
 @media (max-width: 1023px) {
   .lab-dex-detail {
@@ -645,7 +647,7 @@ button:not(:disabled) { cursor: pointer; }
     background: #161b35a0;
     backdrop-filter: blur(3px);
   }
-  .lab-dex-detail > div:not(:first-child) { max-width: 34rem; height: auto; }
+  .lab-dex-detail > div:not(:first-child) { position: relative; z-index: 1; max-width: 34rem; height: auto; }
   .lab-dex-panel { width: 100%; height: min(80dvh, 36rem); border-radius: 1rem 1rem 0 0; }
 }
 

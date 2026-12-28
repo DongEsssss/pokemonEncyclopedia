@@ -5,6 +5,11 @@ import { initReactI18next } from 'react-i18next';
 const resources = {
   ko: {
     translation: {
+      "Description": "도감 설명",
+      "Measurements": "신체 정보",
+      "Base stats": "기본 능력치",
+      "Height": "키",
+      "Weight": "몸무게",
       "Pokémon Battle Simulator": "포켓몬 배틀 시뮬레이터",
       "Build your team or jump into a quick battle against the AI.": "나만의 팀을 꾸리거나 빠른 배틀로 바로 AI에 도전하세요.",
       "Explore regions": "지역 탐색",
@@ -261,6 +266,11 @@ const resources = {
   },
   ja: {
     translation: {
+      "Description": "図鑑説明",
+      "Measurements": "体格",
+      "Base stats": "種族値",
+      "Height": "高さ",
+      "Weight": "重さ",
       "Pokémon Battle Simulator": "ポケモンバトルシミュレーター",
       "Build your team or jump into a quick battle against the AI.": "自分のチームを編成するか、クイックバトルでAIに挑戦しましょう。",
       "Explore regions": "地方を探索",
