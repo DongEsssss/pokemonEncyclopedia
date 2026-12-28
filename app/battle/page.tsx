@@ -88,6 +88,8 @@ export default function BattlePage() {
       currentOHp *= 3;
       setPlayerHp(currentPHp);
       setOppHp(currentOHp);
+  const [initFailed, setInitFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
       try {
         const [pSpecies, oSpecies] = await Promise.all([
@@ -97,7 +99,7 @@ export default function BattlePage() {
         setPlayerSpecies(pSpecies);
         setOpponentSpecies(oSpecies);
 
-        if (playerPokemon.name === 'ditto' && opponentPokemon.name === 'ditto') {
+        if (!isTournament && playerPokemon.name === 'ditto' && opponentPokemon.name === 'ditto') {
           setDittoEasterEgg(true);
           setLoading(false);
           return;
@@ -113,11 +115,11 @@ export default function BattlePage() {
           { text: t('Go, {{name}}!', { name: getLocalizedName(pSpecies, playerPokemon.name) }), type: 'p1' },
           { text: t('Go, {{name}}!', { name: getLocalizedName(oSpecies, opponentPokemon.name) }), type: 'p2' }
         ]);
-      } catch (err) { console.error(err); }
+      } catch { setInitFailed(true); }
       setLoading(false);
     };
     initBattle();
-  }, [playerPokemon, opponentPokemon, router, t]);
+  }, [playerPokemon, opponentPokemon, router, t, attempt]);
 
   const getLocalizedName = (species: PokemonSpecies | null, defaultName: string) => {
     if (!species) return defaultName;
@@ -1007,7 +1009,9 @@ const maxPlayerHp = (getStatValue(playerPokemon, 'hp') || 50) * 3;
               </span>
             </div>
 
-            {loading ? (
+            {initFailed ? (
+              <button className="lab-button" onClick={() => { hasInitialized.current = false; setLoading(true); setInitFailed(false); setAttempt(n => n + 1); }}>{t('Retry')}</button>
+            ) : loading ? (
               <div className="flex-1 flex items-center justify-center flex-col gap-2">
                 <div className="w-6 h-6 sm:w-10 sm:h-10 border-2 sm:border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
                 <span className="text-[8px] sm:text-[10px] font-mono text-white/40 uppercase tracking-widest">Loading...</span>
