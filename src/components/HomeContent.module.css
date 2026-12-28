@@ -1,4 +1,4 @@
-﻿.home {
+.home {
   flex: 1;
   padding: clamp(0.65rem, 2vw, 1.5rem);
   background: #f6f2e9;
@@ -91,7 +91,7 @@
 .regions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 .regions button, .tools button {
-  min-height: 2.55rem;
+  min-height: 2.75rem;
   padding: 0.35rem 0.3rem;
   border-radius: 0.22rem;
   font-size: clamp(0.72rem, 1.4vw, 0.86rem);
@@ -179,8 +179,8 @@
 .copy p {
   max-width: 58ch;
   margin-top: 0.4rem;
-  font-size: 0.87rem;
-  line-height: 1.5;
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 .starters {
@@ -210,7 +210,7 @@
 }
 
 .play, .quick {
-  min-height: 2.55rem;
+  min-height: 2.75rem;
   padding: 0.4rem 0.9rem;
   border-radius: 1.4rem;
   color: #fff9f4;
@@ -268,6 +268,7 @@
   .client { grid-template-columns: minmax(0, 1fr); }
   .feature { grid-area: 1 / 1; }
   .sidebar { grid-area: 2 / 1; box-shadow: inset 0 2px #df4960; }
-  .tools { display: flex; flex-wrap: wrap; }
+  .tools, .launchActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .launchActions button { padding-inline: 0.4rem; word-break: keep-all; }
   .stageContent { flex-wrap: wrap; flex-direction: row; }
 }
