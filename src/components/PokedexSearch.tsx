@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getMovesDetails } from '../services/pokeapi';
+import type { PokemonMove } from '../types/pokemon';
 
 interface PokedexSearchProps {
   isOpen: boolean;
@@ -49,10 +51,20 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
         const data = await response.json();
         
         // 종 데이터(한글 이름 등을 위해) 추가 페치
-        const speciesRes = await fetch(data.species.url);
-        const speciesData = await speciesRes.json();
-        
-        setResult({ type: 'pokemon', data, species: speciesData });
+        const moves: PokemonMove[] = data.moves.slice(0, 12);
+        const [species, details, { default: koreanNames }] = await Promise.all([
+          fetch(data.species.url).then(response => response.json()),
+          getMovesDetails(moves.map(({ move }) => move.url)),
+          import('../constants/koreanSearch.json'),
+        ]);
+        const koreanByEndpoint = new Map(Object.entries(koreanNames).map(([name, endpoint]) => [endpoint, name]));
+        const moveNames = moves.map(({ move }) => {
+          const names = details.find(detail => detail.name === move.name)?.names ?? [];
+          const endpoint = new URL(move.url).pathname.replace(/^\/api\/v2\//, '').replace(/\/$/, '');
+          const korean = koreanByEndpoint.get(endpoint);
+          return { slug: move.name, names: korean ? [...names, { language: { name: 'ko' }, name: korean }] : names };
+        });
+        setResult({ type: 'pokemon', data, species, moveNames });
       } else {
         // 2. 포켓몬이 없으면 기술 검색 시도
         const moveRes = await fetch(`https://pokeapi.co/api/v2/move/${query.trim().toLowerCase().replace(/\s+/g, '-')}`);
@@ -70,9 +82,9 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
     }
   };
 
-  const getLocalizedName = (names: any[]) => {
+  const getLocalizedName = (names: any[], fallback = query) => {
     const lang = i18n.language.startsWith('ko') ? 'ko' : i18n.language.startsWith('ja') ? 'ja' : 'en';
-    return names.find(n => n.language.name === lang)?.name || names.find(n => n.language.name === 'en')?.name || query;
+    return names.find(n => n.language.name === lang)?.name || names.find(n => n.language.name === 'en')?.name || fallback;
   };
 
   if (!isOpen) return null;
@@ -180,9 +192,9 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
               <div className="mt-8 border-t border-white/5 pt-8">
                 <h4 className="text-xs font-mono font-black text-blue-400 uppercase tracking-[0.4em] mb-4">{t('Move Capability')}</h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {result.data.moves.slice(0, 12).map((m: any) => (
-                    <div key={m.move.name} className="bg-black/40 border border-white/5 px-4 py-2 rounded-lg font-mono text-xs text-slate-200 break-words">
-                      {m.move.name.replace('-', ' ')}
+                  {result.moveNames.map((m: { slug: string; names: { language: { name: string }; name: string }[] }) => (
+                    <div key={m.slug} className="bg-black/40 border border-white/5 px-4 py-2 rounded-lg font-mono text-xs text-slate-200 break-words">
+                      {getLocalizedName(m.names, m.slug.replaceAll('-', ' '))}
                     </div>
                   ))}
                 </div>
