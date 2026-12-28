@@ -11,7 +11,7 @@ import PokedexSidePanel from '@/src/components/PokedexSidePanel';
 import MoveEditModal from '@/src/components/MoveEditModal';
 import PokemonRelease from '@/src/components/PokemonRelease';
 import LanguageSwitcher from '@/src/components/LanguageSwitcher';
-import { getPokedexEntries, getPokemon, getPokemonSpecies, getRandomMoves } from '@/src/services/pokeapi';
+import { getFixedMovesDetailsByNames, getPokedexEntries, getPokemon, getPokemonSpecies, getRandomMoves } from '@/src/services/pokeapi';
 
 import { useBattle } from '@/src/context/BattleContext';
 
@@ -21,13 +21,16 @@ const POKEDEX_IDS: Record<string, number> = {
   kanto: 2, johto: 3, hoenn: 4, sinnoh: 5, unova: 8, kalos: 12, alola: 16, galar: 27, paldea: 31,
 };
 
-function TeamSlot({ pokemon, label, onClick }: {
+type Slot = 'p1' | 'p1_2' | 'p2' | 'p2_2';
+
+function TeamSlot({ pokemon, label, highlighted, onClick }: {
   pokemon: Pokemon | null;
   label: string;
+  highlighted: boolean;
   onClick: () => void;
 }) {
   return (
-    <button type="button" className="lab-team-slot" disabled={!pokemon} aria-label={label} title={pokemon ? label : undefined} onClick={onClick}>
+    <button type="button" className="lab-team-slot" data-highlighted={highlighted} disabled={!pokemon} aria-label={label} title={pokemon ? label : undefined} onClick={onClick}>
       {pokemon ? (
         <PokemonRelease key={pokemon.id} src={pokemon.sprites.front_default} size={48} />
       ) : (
@@ -67,20 +70,23 @@ export default function RegionPage() {
   const [launching, setLaunching] = useState(false);
   const [launchFailed, setLaunchFailed] = useState(false);
   const [pokemonSearchTerm, setPokemonSearchTerm] = useState('');
+  const [activePanel, setActivePanel] = useState<Slot | null>(null);
+  const [replacement, setReplacement] = useState<Slot | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selectionFailed, setSelectionFailed] = useState(false);
+  const selectionRequest = useRef<AbortController | null>(null);
 
   // Player 1 States
   const [selectedPlayer, setSelectedPlayer] = useState<any>(null);
   const [playerPokemon, setPlayerPokemon] = useState<any>(null);
   const [playerSpecies, setPlayerSpecies] = useState<any>(null);
   const [playerMoves, setPlayerMoves] = useState<any[]>([]);
-  const [showP1Info, setShowP1Info] = useState(false);
   const [playerPokedexTab, setPlayerPokedexTab] = useState<'info' | 'moves'>('info');
 
   const [selectedPlayer2, setSelectedPlayer2] = useState<any>(null);
   const [playerPokemon2, setPlayerPokemon2] = useState<any>(null);
   const [playerSpecies2, setPlayerSpecies2] = useState<any>(null);
   const [playerMoves2, setPlayerMoves2] = useState<any[]>([]);
-  const [showP1Info2, setShowP1Info2] = useState(false);
   const [playerPokedexTab2, setPlayerPokedexTab2] = useState<'info' | 'moves'>('info');
 
   // Player 2 States
@@ -88,14 +94,12 @@ export default function RegionPage() {
   const [opponentPokemon, setOpponentPokemon] = useState<any>(null);
   const [opponentSpecies, setOpponentSpecies] = useState<any>(null);
   const [opponentMoves, setOpponentMoves] = useState<any[]>([]);
-  const [showP2Info, setShowP2Info] = useState(false);
   const [opponentPokedexTab, setOpponentPokedexTab] = useState<'info' | 'moves'>('info');
 
   const [selectedOpponent2, setSelectedOpponent2] = useState<any>(null);
   const [opponentPokemon2, setOpponentPokemon2] = useState<any>(null);
   const [opponentSpecies2, setOpponentSpecies2] = useState<any>(null);
   const [opponentMoves2, setOpponentMoves2] = useState<any[]>([]);
-  const [showP2Info2, setShowP2Info2] = useState(false);
   const [opponentPokedexTab2, setOpponentPokedexTab2] = useState<'info' | 'moves'>('info');
 
   // Move Modal States
@@ -108,6 +112,22 @@ export default function RegionPage() {
   const [hoveredMove, setHoveredMove] = useState<any>(null);
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
+
+  const teamSize = battleMode === '2v2' ? 2 : 1;
+  const needsOpponent = !isTournament && !isVsAI;
+  const missingPlayer = Number(!selectedPlayer) + Number(teamSize === 2 && !selectedPlayer2);
+  const missingOpponent = needsOpponent ? Number(!selectedOpponent) + Number(teamSize === 2 && !selectedOpponent2) : 0;
+  const nextSlot = !selectedPlayer ? 'p1'
+    : teamSize === 2 && !selectedPlayer2 ? 'p1_2'
+    : needsOpponent && !selectedOpponent ? 'p2'
+    : needsOpponent && teamSize === 2 && !selectedOpponent2 ? 'p2_2'
+    : null;
+  const replacementSlot = replacement &&
+    (needsOpponent || replacement.startsWith('p1')) &&
+    (teamSize === 2 || !replacement.endsWith('_2')) ? replacement : null;
+  const targetSlot = replacementSlot ?? nextSlot;
+
+  useEffect(() => () => selectionRequest.current?.abort(), [regionName]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -170,84 +190,71 @@ export default function RegionPage() {
     return entries.length > 0 ? entries[0].flavor_text.replace(/\f/g, ' ') : '';
   };
 
-  const togglePanel = (panel: 'p1' | 'p1_2' | 'p2' | 'p2_2') => {
-    if (panel === 'p1') {
-      setShowP1Info(prev => !prev);
-      setShowP1Info2(false);
-    } else if (panel === 'p1_2') {
-      setShowP1Info(false);
-      setShowP1Info2(prev => !prev);
-    } else if (panel === 'p2') {
-      setShowP2Info(prev => !prev);
-      setShowP2Info2(false);
-    } else if (panel === 'p2_2') {
-      setShowP2Info(false);
-      setShowP2Info2(prev => !prev);
-    }
-  };
+  const togglePanel = (slot: Slot) => setActivePanel((current) => current === slot ? null : slot);
 
-  const openPanel = (panel: 'p1' | 'p1_2' | 'p2' | 'p2_2') => {
-    if (panel === 'p1') {
-      setShowP1Info(true);
-      setShowP1Info2(false);
-    } else if (panel === 'p1_2') {
-      setShowP1Info(false);
-      setShowP1Info2(true);
-    } else if (panel === 'p2') {
-      setShowP2Info(true);
-      setShowP2Info2(false);
-    } else if (panel === 'p2_2') {
-      setShowP2Info(false);
-      setShowP2Info2(true);
-    }
-  };
+  function beginReplacement(slot: Slot) {
+    setReplacement(slot);
+    setSelectionFailed(false);
+    setPokemonSearchTerm('');
+    setActivePanel(null);
+  }
 
-  const handleSelect = async (entry: any) => {
-    const id = entry.pokemon_species.url.split('/').filter(Boolean).pop();
-    const pokemonResponse = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
-    const pokemonData = await pokemonResponse.json();
-    const speciesResponse = await fetch(entry.pokemon_species.url);
-    const speciesData = await speciesResponse.json();
+  const handleSelect = async (entry: PokedexEntry) => {
+    if (!targetSlot || selectionRequest.current || launching) return;
+    const request = new AbortController();
+    selectionRequest.current = request;
+    setSelecting(true);
+    setSelectionFailed(false);
 
-    const fetchMoves = async (pokemon: any) => {
-      if (pokemon.name === 'magikarp') {
-        const r = await fetch('https://pokeapi.co/api/v2/move/splash');
-        return [await r.json()];
-      } else {
-        const movesPromises = pokemon.moves.slice(0, 4).map(async (m: any) => {
-          const r = await fetch(m.move.url);
-          return r.json();
-        });
-        return await Promise.all(movesPromises);
+    try {
+      const id = entry.pokemon_species.url.split('/').filter(Boolean).pop();
+      if (!id) throw new Error('Missing Pokémon ID');
+      const [pokemon, species] = await Promise.all([
+        getPokemon(id, request.signal),
+        getPokemonSpecies(id, request.signal),
+      ]);
+      const moveNames = pokemon.name === 'magikarp'
+        ? ['splash']
+        : pokemon.moves.slice(0, 4).map(({ move }) => move.name);
+      const moves = await getFixedMovesDetailsByNames(moveNames, request.signal);
+      request.signal.throwIfAborted();
+      if (moveNames.length && !moves.length) throw new Error('Could not load Pokémon moves');
+
+      switch (targetSlot) {
+        case 'p1':
+          setSelectedPlayer(pokemon);
+          setPlayerPokemon(pokemon);
+          setPlayerSpecies(species);
+          setPlayerMoves(moves);
+          break;
+        case 'p1_2':
+          setSelectedPlayer2(pokemon);
+          setPlayerPokemon2(pokemon);
+          setPlayerSpecies2(species);
+          setPlayerMoves2(moves);
+          break;
+        case 'p2':
+          setSelectedOpponent(pokemon);
+          setOpponentPokemon(pokemon);
+          setOpponentSpecies(species);
+          setOpponentMoves(moves);
+          break;
+        case 'p2_2':
+          setSelectedOpponent2(pokemon);
+          setOpponentPokemon2(pokemon);
+          setOpponentSpecies2(species);
+          setOpponentMoves2(moves);
+          break;
       }
-    };
-
-    const movesData = await fetchMoves(pokemonData);
-
-    if (!selectedPlayer) {
-      setSelectedPlayer(pokemonData);
-      setPlayerPokemon(pokemonData);
-      setPlayerSpecies(speciesData);
-      setPlayerMoves(movesData);
-      openPanel('p1');
-    } else if (battleMode === '2v2' && !selectedPlayer2) {
-      setSelectedPlayer2(pokemonData);
-      setPlayerPokemon2(pokemonData);
-      setPlayerSpecies2(speciesData);
-      setPlayerMoves2(movesData);
-      openPanel('p1_2');
-    } else if (!selectedOpponent && !isTournament) {
-      setSelectedOpponent(pokemonData);
-      setOpponentPokemon(pokemonData);
-      setOpponentSpecies(speciesData);
-      setOpponentMoves(movesData);
-      openPanel('p2');
-    } else if (battleMode === '2v2' && !selectedOpponent2 && !isTournament) {
-      setSelectedOpponent2(pokemonData);
-      setOpponentPokemon2(pokemonData);
-      setOpponentSpecies2(speciesData);
-      setOpponentMoves2(movesData);
-      openPanel('p2_2');
+      setReplacement(null);
+      setActivePanel(targetSlot);
+    } catch {
+      if (!request.signal.aborted) setSelectionFailed(true);
+    } finally {
+      if (selectionRequest.current === request) {
+        selectionRequest.current = null;
+        setSelecting(false);
+      }
     }
   };
 
@@ -305,15 +312,15 @@ export default function RegionPage() {
         <LanguageSwitcher />
         <div className="lab-dex-search">
           <input type="search" aria-label={t("Search Pokémon")} placeholder={t("Search Pokémon")} value={pokemonSearchTerm} onChange={(event) => setPokemonSearchTerm(event.target.value)} />
-          <button onClick={() => { setSelectedPlayer(null); setSelectedPlayer2(null); setSelectedOpponent(null); setSelectedOpponent2(null); setPlayerPokemon(null); setPlayerPokemon2(null); setOpponentPokemon(null); setOpponentPokemon2(null); setPokemonSearchTerm(''); }} className="lab-button lab-button-outline">{t("Reset team")}</button>
+          <button disabled={selecting || launching} onClick={() => { setSelectedPlayer(null); setSelectedPlayer2(null); setSelectedOpponent(null); setSelectedOpponent2(null); setPlayerPokemon(null); setPlayerPokemon2(null); setOpponentPokemon(null); setOpponentPokemon2(null); setPokemonSearchTerm(''); setActivePanel(null); setReplacement(null); setSelectionFailed(false); }} className="lab-button lab-button-outline">{t("Reset team")}</button>
         </div>
       </header>
 
       <main className="lab-dex-main">
         {/* P1 상세 */}
-        {selectedPlayer && showP1Info && (
+        {selectedPlayer && activePanel === 'p1' && (
           <div className="lab-dex-detail">
-            <div className="absolute inset-0 lg:hidden" onClick={() => setShowP1Info(false)}></div>
+            <div className="absolute inset-0 lg:hidden" onClick={() => setActivePanel(null)}></div>
             <div className="w-full lg:w-auto h-full transform transition-transform duration-500 ease-out animate-in slide-in-from-bottom lg:slide-in-from-left">
               <PokedexSidePanel
                 pokemon={selectedPlayer}
@@ -322,7 +329,8 @@ export default function RegionPage() {
                 tab={playerPokedexTab}
                 onTabChange={setPlayerPokedexTab}
                 onEdit={() => openMoveEditModal('player1')}
-                onClose={() => { setShowP1Info(false); setSelectedPlayer(null); setPlayerPokemon(null); }}
+                onClose={() => setActivePanel(null)}
+                onReplace={() => beginReplacement('p1')}
                 t={t}
                 getLocalizedName={getLocalizedName}
                 getLocalizedPokemonDescription={getLocalizedPokemonDescription}
@@ -333,9 +341,9 @@ export default function RegionPage() {
         )}
 
         {/* P1-2 상세 */}
-        {selectedPlayer2 && showP1Info2 && (
+        {teamSize === 2 && selectedPlayer2 && activePanel === 'p1_2' && (
           <div className="lab-dex-detail">
-            <div className="absolute inset-0 lg:hidden" onClick={() => setShowP1Info2(false)}></div>
+            <div className="absolute inset-0 lg:hidden" onClick={() => setActivePanel(null)}></div>
             <div className="w-full lg:w-auto h-full transform transition-transform duration-500 ease-out animate-in slide-in-from-bottom lg:slide-in-from-left">
               <PokedexSidePanel
                 pokemon={selectedPlayer2}
@@ -344,7 +352,8 @@ export default function RegionPage() {
                 tab={playerPokedexTab2}
                 onTabChange={setPlayerPokedexTab2}
                 onEdit={() => openMoveEditModal('player1_2')}
-                onClose={() => { setShowP1Info2(false); setSelectedPlayer2(null); setPlayerPokemon2(null); }}
+                onClose={() => setActivePanel(null)}
+                onReplace={() => beginReplacement('p1_2')}
                 t={t}
                 getLocalizedName={getLocalizedName}
                 getLocalizedPokemonDescription={getLocalizedPokemonDescription}
@@ -382,6 +391,7 @@ export default function RegionPage() {
                     key={entry.pokemon_species.name}
                     type="button"
                     onClick={() => handleSelect(entry)}
+                    disabled={selecting || launching || !targetSlot}
                     className="lab-dex-card"
                     data-player={isP1}
                     data-opponent={isP2}
@@ -397,9 +407,9 @@ export default function RegionPage() {
         </div>
 
         {/* P2 상세 */}
-        {selectedOpponent && showP2Info && (
+        {needsOpponent && selectedOpponent && activePanel === 'p2' && (
           <div className="lab-dex-detail">
-            <div className="absolute inset-0 lg:hidden" onClick={() => setShowP2Info(false)}></div>
+            <div className="absolute inset-0 lg:hidden" onClick={() => setActivePanel(null)}></div>
             <div className="w-full lg:w-auto h-full transform transition-transform duration-500 ease-out animate-in slide-in-from-bottom lg:slide-in-from-right">
               <PokedexSidePanel
                 pokemon={selectedOpponent}
@@ -408,7 +418,8 @@ export default function RegionPage() {
                 tab={opponentPokedexTab}
                 onTabChange={setOpponentPokedexTab}
                 onEdit={() => openMoveEditModal('player2')}
-                onClose={() => { setShowP2Info(false); setSelectedOpponent(null); setOpponentPokemon(null); }}
+                onClose={() => setActivePanel(null)}
+                onReplace={() => beginReplacement('p2')}
                 isOpponent
                 t={t}
                 getLocalizedName={getLocalizedName}
@@ -420,9 +431,9 @@ export default function RegionPage() {
         )}
 
         {/* P2-2 상세 */}
-        {selectedOpponent2 && showP2Info2 && (
+        {needsOpponent && teamSize === 2 && selectedOpponent2 && activePanel === 'p2_2' && (
           <div className="lab-dex-detail">
-            <div className="absolute inset-0 lg:hidden" onClick={() => setShowP2Info2(false)}></div>
+            <div className="absolute inset-0 lg:hidden" onClick={() => setActivePanel(null)}></div>
             <div className="w-full lg:w-auto h-full transform transition-transform duration-500 ease-out animate-in slide-in-from-bottom lg:slide-in-from-right">
               <PokedexSidePanel
                 pokemon={selectedOpponent2}
@@ -431,7 +442,8 @@ export default function RegionPage() {
                 tab={opponentPokedexTab2}
                 onTabChange={setOpponentPokedexTab2}
                 onEdit={() => openMoveEditModal('player2_2')}
-                onClose={() => { setShowP2Info2(false); setSelectedOpponent2(null); setOpponentPokemon2(null); }}
+                onClose={() => setActivePanel(null)}
+                onReplace={() => beginReplacement('p2_2')}
                 isOpponent
                 t={t}
                 getLocalizedName={getLocalizedName}
@@ -444,7 +456,7 @@ export default function RegionPage() {
       </main>
 
       <footer className="lab-team-dock">
-        <div className="lab-team-modes flex flex-wrap gap-2 items-center">
+        <fieldset disabled={selecting || launching} className="lab-team-modes flex flex-wrap gap-2 items-center">
           <div className="flex bg-black/50 p-1 rounded-xl border border-white/20 gap-2">
             <div className="flex">
               <button onClick={() => setBattleMode('1v1')} className={`px-2 sm:px-3 py-1 rounded-l-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border-r border-white/10 ${battleMode === '1v1' ? 'bg-blue-500 text-white' : 'text-white/40 hover:text-white'}`}>1v1</button>
@@ -474,16 +486,16 @@ export default function RegionPage() {
               </select>
             )}
           </div>
-        </div>
+        </fieldset>
 
         <div className="lab-team-actions">
           <div className="lab-team-slots">
             <div className="lab-team-side">
               <span>{t('Player 1')}</span>
               <div className="lab-team-lineup">
-                <TeamSlot pokemon={selectedPlayer} label={selectedPlayer ? getLocalizedName(playerSpecies, selectedPlayer.name) : t('Player 1')} onClick={() => togglePanel('p1')} />
+                <TeamSlot pokemon={selectedPlayer} highlighted={targetSlot === 'p1'} label={selectedPlayer ? getLocalizedName(playerSpecies, selectedPlayer.name) : t('Player 1')} onClick={() => togglePanel('p1')} />
                 {battleMode === '2v2' && (
-                  <TeamSlot pokemon={selectedPlayer2} label={selectedPlayer2 ? getLocalizedName(playerSpecies2, selectedPlayer2.name) : t('Player 1')} onClick={() => togglePanel('p1_2')} />
+                  <TeamSlot pokemon={selectedPlayer2} highlighted={targetSlot === 'p1_2'} label={selectedPlayer2 ? getLocalizedName(playerSpecies2, selectedPlayer2.name) : t('Player 1')} onClick={() => togglePanel('p1_2')} />
                 )}
               </div>
             </div>
@@ -495,9 +507,9 @@ export default function RegionPage() {
               <div className="lab-team-lineup">
                 {!isTournament && !isVsAI ? (
                   <>
-                    <TeamSlot pokemon={selectedOpponent} label={selectedOpponent ? getLocalizedName(opponentSpecies, selectedOpponent.name) : t('Player 2')} onClick={() => togglePanel('p2')} />
+                    <TeamSlot pokemon={selectedOpponent} highlighted={targetSlot === 'p2'} label={selectedOpponent ? getLocalizedName(opponentSpecies, selectedOpponent.name) : t('Player 2')} onClick={() => togglePanel('p2')} />
                     {battleMode === '2v2' && (
-                      <TeamSlot pokemon={selectedOpponent2} label={selectedOpponent2 ? getLocalizedName(opponentSpecies2, selectedOpponent2.name) : t('Player 2')} onClick={() => togglePanel('p2_2')} />
+                      <TeamSlot pokemon={selectedOpponent2} highlighted={targetSlot === 'p2_2'} label={selectedOpponent2 ? getLocalizedName(opponentSpecies2, selectedOpponent2.name) : t('Player 2')} onClick={() => togglePanel('p2_2')} />
                     )}
                   </>
                 ) : (
@@ -510,7 +522,7 @@ export default function RegionPage() {
           <button onClick={async () => {
             const team1 = []; const moves1 = [];
             if (selectedPlayer) { team1.push(playerPokemon); moves1.push(playerMoves); }
-            if (selectedPlayer2) { team1.push(playerPokemon2); moves1.push(playerMoves2); }
+            if (teamSize === 2 && selectedPlayer2) { team1.push(playerPokemon2); moves1.push(playerMoves2); }
             
             const team2 = []; const moves2 = [];
             
@@ -528,7 +540,6 @@ export default function RegionPage() {
               setLaunching(true);
               setLaunchFailed(false);
               try {
-                const teamSize = battleMode === '2v2' ? 2 : 1;
                 const opponents = await Promise.all(Array.from({ length: teamSize }, async () => {
                   const pokemon = await getPokemon(Math.floor(Math.random() * 898) + 1);
                   return { pokemon, moves: await getRandomMoves(pokemon.moves, 4) };
@@ -543,7 +554,7 @@ export default function RegionPage() {
               }
             } else {
               if (selectedOpponent) { team2.push(opponentPokemon); moves2.push(opponentMoves); }
-              if (selectedOpponent2) { team2.push(opponentPokemon2); moves2.push(opponentMoves2); }
+              if (teamSize === 2 && selectedOpponent2) { team2.push(opponentPokemon2); moves2.push(opponentMoves2); }
             }
 
             setPlayerTeam(team1);
@@ -559,13 +570,25 @@ export default function RegionPage() {
             
             router.push('/battle');
             
-          }} disabled={launching || !selectedPlayer || (battleMode === '2v2' && !selectedPlayer2) || (!isTournament && !isVsAI && !selectedOpponent) || (!isTournament && !isVsAI && battleMode === '2v2' && !selectedOpponent2)} className="lab-button lab-team-launch">
+          }} disabled={launching || selecting || Boolean(targetSlot)} className="lab-button lab-team-launch">
             <span aria-hidden="true">▶</span>
             <span>
               {launching ? t('Preparing battle…') : launchFailed ? t('Retry') : isTournament ? t('Enter tournament') : t('Start Battle!')}
             </span>
           </button>
         </div>
+        {(targetSlot || selecting || selectionFailed) && (
+          <div className="lab-team-hint">
+            <p role="status">
+              {selecting ? t('Loading Pokémon…')
+                : selectionFailed ? t('Could not select Pokémon. Try again.')
+                : replacementSlot ? t('Choose a replacement Pokémon.')
+                : missingPlayer ? t('Select {{number}} more for your team.', { number: missingPlayer })
+                : t('Select {{number}} more for the opposing team.', { number: missingOpponent })}
+            </p>
+            {replacementSlot && <button type="button" disabled={selecting} onClick={() => { setReplacement(null); setSelectionFailed(false); }}>{t('Cancel')}</button>}
+          </div>
+        )}
         {launchFailed && <p role="alert" className="text-sm text-red-300">{t('Could not prepare the battle.')}</p>}
       </footer>
 

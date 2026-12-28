@@ -10,6 +10,7 @@ interface PokedexSidePanelProps {
   onTabChange: (tab: 'info' | 'moves') => void;
   onEdit: () => void;
   onClose: () => void;
+  onReplace: () => void;
   isOpponent?: boolean;
   t: (key: string) => string;
   getLocalizedName: (species: any, defaultName: string) => string;
@@ -25,6 +26,7 @@ const PokedexSidePanel = ({
   onTabChange,
   onEdit,
   onClose,
+  onReplace,
   isOpponent,
   t,
   getLocalizedName,
@@ -34,7 +36,10 @@ const PokedexSidePanel = ({
   <div className="lab-dex-panel">
     <header className="lab-dex-panel-header">
       <h2>{t(isOpponent ? 'Player 2' : 'Player 1')}</h2>
-      <button type="button" onClick={onClose} className="lab-dex-close" aria-label={t('Close')}>&times;</button>
+      <div className="lab-page-tools">
+        <button type="button" onClick={onReplace} className="lab-dex-replace">{t('Replace')}</button>
+        <button type="button" onClick={onClose} className="lab-dex-close" aria-label={t('Close')}>&times;</button>
+      </div>
     </header>
     <div className="px-4 pt-4 shrink-0 relative">
       <div className="flex bg-black/60 p-1.5 rounded-2xl gap-1 border-2 border-black shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
