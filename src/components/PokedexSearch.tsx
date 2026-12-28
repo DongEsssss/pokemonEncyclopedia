@@ -132,7 +132,7 @@ export default function PokedexSearch({ isOpen, onClose }: PokedexSearchProps) {
 
         {/* 결과 영역 */}
         <div className="lab-search-results flex-1 overflow-y-auto custom-scrollbar bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.05),transparent_70%)]">
-          {loading && <p role="status" className="py-6 text-center text-sm text-slate-200">{t('SEARCHING...')}</p>}
+          {loading && <p role="status" className="py-6 text-center text-sm text-slate-200">{t('Loading Pokédex…')}</p>}
           {!result && !loading && !error && (
             <div className="flex flex-col items-center justify-center text-slate-300 py-6 text-center">
               <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>

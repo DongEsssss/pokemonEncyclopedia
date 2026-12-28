@@ -46,7 +46,7 @@ const resources = {
       "Retry quick battle": "빠른 배틀 다시 시도",
       "Preparing battle…": "배틀 준비 중…",
       "Could not prepare the battle.": "배틀을 준비하지 못했습니다.",
-      "Loading Pokédex…": "도감 불러오는 중…",
+      "Loading Pokédex…": "도감 로딩 중…",
       "Could not load the Pokédex.": "도감을 불러오지 못했습니다.",
       "Generating tournament bracket…": "토너먼트 대진표 생성 중…",
       "Could not generate the tournament bracket.": "토너먼트 대진표를 생성하지 못했습니다.",
