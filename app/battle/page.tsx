@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useRef } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useBattle } from '@/src/context/BattleContext';
 import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '@/src/components/LanguageSwitcher';
 import { getRandomMoves, getPokemonSpecies, getFixedMovesDetailsByNames } from '@/src/services/pokeapi';
 import { typeThemes } from '@/src/constants/pokemonData';
 import { getMultiplier, calculateDamage, getStatValue, getHpPercentage, getHpColor, getModifiedStat } from '@/src/utils/battleUtils';
@@ -11,6 +13,22 @@ import { getFixedDamage, moveHits, nextTeamMemberIndex, residualHp } from '@/src
 import { MoveDetails, Pokemon, PokemonSpecies } from '@/src/types/pokemon';
 import { Turn, MajorStatus, VolatileStatus, StatStages } from '@/src/types/battle';
 
+function BattleLineup({ team, label }: { team: Pokemon[]; label: string }) {
+  return (
+    <div className="lab-versus-team">
+      <strong>{label}</strong>
+      <div>
+        {team.map((pokemon, index) => (
+          <span key={index}>
+            {pokemon.sprites.front_default && (
+              <Image src={pokemon.sprites.front_default} width={96} height={96} alt={pokemon.name} loading="eager" unoptimized />
+            )}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function BattlePage() {
   const { t, i18n } = useTranslation();
@@ -25,6 +43,15 @@ export default function BattlePage() {
   } = useBattle();
   const [activePlayerIdx, setActivePlayerIdx] = useState(0);
   const [activeOpponentIdx, setActiveOpponentIdx] = useState(0);
+  const [showLineup, setShowLineup] = useState(true);
+  const hasLineup = Boolean(playerPokemon && opponentPokemon);
+
+  useEffect(() => {
+    if (!hasLineup || !showLineup) return;
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200;
+    const timer = window.setTimeout(() => setShowLineup(false), duration);
+    return () => window.clearTimeout(timer);
+  }, [hasLineup, showLineup]);
 
   const [logs, setLogs] = useState<{ text: string, type: 'p1' | 'p2' | 'sys' }[]>([]);
   const [battleOver, setBattleOver] = useState(false);
@@ -61,6 +88,8 @@ export default function BattlePage() {
   const [winner, setWinner] = useState<{ player: string; pokemon: string } | null>(null);
   const [dittoEasterEgg, setDittoEasterEgg] = useState(false);
 
+  const [initFailed, setInitFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const hasInitialized = useRef(false);
 
 
@@ -88,8 +117,6 @@ export default function BattlePage() {
       currentOHp *= 3;
       setPlayerHp(currentPHp);
       setOppHp(currentOHp);
-  const [initFailed, setInitFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
 
       try {
         const [pSpecies, oSpecies] = await Promise.all([
@@ -718,7 +745,17 @@ export default function BattlePage() {
   }, [currentTurn, isVsAI, battleOver, isProcessing, opponentMoves]);
 
   if (!playerPokemon || !opponentPokemon) return null;
-const maxPlayerHp = (getStatValue(playerPokemon, 'hp') || 50) * 3;
+  if (showLineup) {
+    return (
+      <main className="lab-versus-screen">
+        <BattleLineup team={playerTeam?.length ? playerTeam : [playerPokemon]} label={t('Player 1')} />
+        <span className="lab-versus-emblem">VS</span>
+        <BattleLineup team={opponentTeam?.length ? opponentTeam : [opponentPokemon]} label={isVsAI ? 'CPU' : t('Player 2')} />
+      </main>
+    );
+  }
+
+  const maxPlayerHp = (getStatValue(playerPokemon, 'hp') || 50) * 3;
   const maxOppHp = (getStatValue(opponentPokemon, 'hp') || 50) * 3;
 
   const getHpPercentage = (hp: number, maxHp: number) => Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -793,7 +830,10 @@ const maxPlayerHp = (getStatValue(playerPokemon, 'hp') || 50) * 3;
 
       <header className="lab-page-heading">
         <h1 className="lab-route-title">{t('Battle Arena')}</h1>
-        <button type="button" className="lab-button lab-button-outline" onClick={() => router.back()}>{t('Back')}</button>
+        <div className="lab-page-tools">
+          <LanguageSwitcher />
+          <button type="button" className="lab-button lab-button-outline" onClick={() => router.back()}>{t('Back')}</button>
+        </div>
       </header>
 
       <main className="lab-battle-main">

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import LanguageSwitcher from '@/src/components/LanguageSwitcher';
 import type { TournamentMatch, TournamentPlayer } from '@/src/context/BattleContext';
 import { useBattle } from '@/src/context/BattleContext';
 import { getPokemon, getRandomMoves } from '@/src/services/pokeapi';
@@ -203,7 +204,10 @@ export default function TournamentPage() {
     <main className="lab-tournament lab-width">
       <header className="lab-page-heading">
         <h1 className="lab-route-title">{t('Champion Tournament')}</h1>
-        <span className="lab-tournament-count">{t('{{count}} participants', { count: tournamentSize })}</span>
+        <div className="lab-page-tools">
+          <span className="lab-tournament-count">{t('{{count}} participants', { count: tournamentSize })}</span>
+          <LanguageSwitcher />
+        </div>
       </header>
 
       <div className="lab-bracket" role="region" aria-label={t('Champion Tournament')} tabIndex={0}>

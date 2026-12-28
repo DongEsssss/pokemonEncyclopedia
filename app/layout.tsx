@@ -4,7 +4,6 @@ import "./globals.css";
 import "./design.css";
 import { BattleProvider } from "../src/context/BattleContext";
 import { I18nProvider } from "../src/i18n/I18nProvider";
-import AppHeader from "../src/components/AppHeader";
 
 const display = Bricolage_Grotesque({
   variable: "--font-display",
@@ -34,7 +33,6 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col relative">
         <I18nProvider>
           <BattleProvider>
-            <AppHeader />
             {children}
           </BattleProvider>
         </I18nProvider>
