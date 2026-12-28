@@ -44,7 +44,7 @@ button:not(:disabled) { cursor: pointer; }
 
 .lab-languages button {
   min-width: 2.05rem;
-  min-height: 1.85rem;
+  min-height: 2.5rem;
   border-radius: 0.4rem;
 }
 
