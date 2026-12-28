@@ -459,19 +459,19 @@ export default function RegionPage() {
         <fieldset disabled={selecting || launching} className="lab-team-modes flex flex-wrap gap-2 items-center">
           <div className="flex bg-black/50 p-1 rounded-xl border border-white/20 gap-2">
             <div className="flex">
-              <button onClick={() => setBattleMode('1v1')} className={`px-2 sm:px-3 py-1 rounded-l-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border-r border-white/10 ${battleMode === '1v1' ? 'bg-blue-500 text-white' : 'text-white/40 hover:text-white'}`}>1v1</button>
-              <button onClick={() => setBattleMode('2v2')} className={`px-2 sm:px-3 py-1 rounded-r-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all ${battleMode === '2v2' ? 'bg-blue-500 text-white' : 'text-white/40 hover:text-white'}`}>2v2</button>
+              <button onClick={() => setBattleMode('1v1')} className={`px-2 sm:px-3 py-1 rounded-l-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border-r border-white/10 ${battleMode === '1v1' ? 'bg-blue-500 text-white' : 'text-white/75 hover:text-white'}`}>1v1</button>
+              <button onClick={() => setBattleMode('2v2')} className={`px-2 sm:px-3 py-1 rounded-r-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all ${battleMode === '2v2' ? 'bg-blue-500 text-white' : 'text-white/75 hover:text-white'}`}>2v2</button>
             </div>
             <div className="w-[1px] bg-white/20"></div>
             <div className="flex">
-              <button onClick={() => setIsVsAI(false)} className={`px-2 sm:px-3 py-1 rounded-l-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border-r border-white/10 ${!isVsAI ? 'bg-purple-500 text-white' : 'text-white/40 hover:text-white'}`}>PvP</button>
-              <button onClick={() => setIsVsAI(true)} className={`px-2 sm:px-3 py-1 rounded-r-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all ${isVsAI ? 'bg-purple-500 text-white' : 'text-white/40 hover:text-white'}`}>PvE (AI)</button>
+              <button onClick={() => setIsVsAI(false)} className={`px-2 sm:px-3 py-1 rounded-l-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border-r border-white/10 ${!isVsAI ? 'bg-purple-500 text-white' : 'text-white/75 hover:text-white'}`}>PvP</button>
+              <button onClick={() => setIsVsAI(true)} className={`px-2 sm:px-3 py-1 rounded-r-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all ${isVsAI ? 'bg-purple-500 text-white' : 'text-white/75 hover:text-white'}`}>PvE (AI)</button>
             </div>
           </div>
           
           <div className="flex bg-black/50 p-1 rounded-xl border border-white/20 gap-2 items-center">
-            <button onClick={() => setIsTournament(!isTournament)} className={`px-3 py-1 rounded-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border ${isTournament ? 'bg-yellow-500 text-black border-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.5)]' : 'border-transparent text-white/40 hover:text-white'}`}>
-              Tourney: {isTournament ? 'ON' : 'OFF'}
+            <button aria-pressed={isTournament} onClick={() => setIsTournament(!isTournament)} className={`px-3 py-1 rounded-lg text-[10px] sm:text-xs font-mono font-black uppercase transition-all border ${isTournament ? 'bg-yellow-500 text-black border-yellow-400 shadow-[0_0_15px_rgba(234,179,8,0.5)]' : 'border-transparent text-white/75 hover:text-white'}`}>
+              {t('Tournament')} {isTournament ? 'ON' : 'OFF'}
             </button>
             {isTournament && (
               <select 
@@ -479,10 +479,10 @@ export default function RegionPage() {
                 onChange={(e) => setTournamentSize(Number(e.target.value) as 4|8|16|32)}
                 className="bg-black/50 text-yellow-400 font-mono text-xs font-black border border-yellow-500/50 rounded p-1 outline-none appearance-none cursor-pointer hover:bg-yellow-500/10 transition-colors"
               >
-                <option value={4}>4 Players</option>
-                <option value={8}>8 Players</option>
-                <option value={16}>16 Players</option>
-                <option value={32}>32 Players</option>
+                <option value={4}>{t('{{count}} participants', { count: 4 })}</option>
+                <option value={8}>{t('{{count}} participants', { count: 8 })}</option>
+                <option value={16}>{t('{{count}} participants', { count: 16 })}</option>
+                <option value={32}>{t('{{count}} participants', { count: 32 })}</option>
               </select>
             )}
           </div>
