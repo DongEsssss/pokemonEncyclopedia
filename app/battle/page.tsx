@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { getRandomMoves, getPokemonSpecies, getFixedMovesDetailsByNames } from '@/src/services/pokeapi';
 import { typeThemes } from '@/src/constants/pokemonData';
 import { getMultiplier, calculateDamage, getStatValue, getHpPercentage, getHpColor, getModifiedStat } from '@/src/utils/battleUtils';
-import { moveHits, nextTeamMemberIndex, residualHp } from '@/src/utils/battleRules';
-import { MoveDetails, PokemonSpecies } from '@/src/types/pokemon';
+import { getFixedDamage, moveHits, nextTeamMemberIndex, residualHp } from '@/src/utils/battleRules';
+import { MoveDetails, Pokemon, PokemonSpecies } from '@/src/types/pokemon';
 import { Turn, MajorStatus, VolatileStatus, StatStages } from '@/src/types/battle';
 
 
@@ -150,7 +150,8 @@ export default function BattlePage() {
     const setAttackerStatStages = isPlayer1 ? setPlayerStatStages : setOppStatStages;
 
     // Determine move category (Status vs Attack)
-    const isStatusMove = move.power === null || move.power === 0 || move.damage_class?.name === 'status';
+    const fixedDamage = getFixedDamage(move.name);
+    const isStatusMove = (fixedDamage === null && !move.power) || move.damage_class?.name === 'status';
     const physicalTypes = ['normal', 'fighting', 'poison', 'ground', 'rock', 'bug', 'ghost', 'steel', 'flying'];
     const isPhysical = move.damage_class ? move.damage_class.name === 'physical' : physicalTypes.includes(move.type.name);
 
@@ -516,10 +517,11 @@ export default function BattlePage() {
     if (!isStatusMove) {
       const power = move.power || 50;
       const isStab = attacker.types.some(t => t.type.name === move.type.name);
-      const multiplier = getMultiplier(move.type.name, defender.types.map(t => t.type.name));
+      const typeMultiplier = getMultiplier(move.type.name, defender.types.map(t => t.type.name));
+      const multiplier = fixedDamage !== null && typeMultiplier > 0 ? 1 : typeMultiplier;
       setLastMultiplier(multiplier);
 
-      let damagePerHit = calculateDamage(power, attackerAtk, defenderDef, multiplier, isStab, attackerStatus, isPhysical);
+      let damagePerHit = fixedDamage ?? calculateDamage(power, attackerAtk, defenderDef, multiplier, isStab, attackerStatus, isPhysical);
 
       if (multiplier > 0) {
         if (defenderStatus === 'FRZ' && move.type.name === 'fire') {

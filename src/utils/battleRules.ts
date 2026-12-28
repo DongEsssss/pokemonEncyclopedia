@@ -1,3 +1,14 @@
+// Level-based fixed damage uses level 50 for both battlers.
+export function getFixedDamage(name: string): number | null {
+  switch (name) {
+    case 'night-shade':
+    case 'seismic-toss': return 50;
+    case 'dragon-rage': return 40;
+    case 'sonic-boom': return 20;
+    default: return null;
+  }
+}
+
 export function moveHits(accuracy: number | null, roll = Math.random()): boolean {
   return accuracy === null || roll * 100 < accuracy;
 }

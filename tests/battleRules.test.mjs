@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  getFixedDamage,
   calculateDamage,
   moveHits,
   nextTeamMemberIndex,
@@ -36,4 +37,12 @@ test('a fainted lead has a replacement only while a teammate remains', () => {
   assert.equal(nextTeamMemberIndex(0, 2), 1);
   assert.equal(nextTeamMemberIndex(1, 2), null);
   assert.equal(nextTeamMemberIndex(0, 1), null);
+});
+
+test('fixed damage moves use their own damage values', () => {
+  assert.equal(getFixedDamage('night-shade'), 50);
+  assert.equal(getFixedDamage('seismic-toss'), 50);
+  assert.equal(getFixedDamage('dragon-rage'), 40);
+  assert.equal(getFixedDamage('sonic-boom'), 20);
+  assert.equal(getFixedDamage('growl'), null);
 });
